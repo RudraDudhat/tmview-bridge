@@ -1,6 +1,6 @@
 Take-Home Write-up - Rudra Dudhat, Charusat university
 
-Status: Both endpoints are deployed and working. Submitted about <N> minutes
+Status: Both endpoints are deployed and working. Submitted about 45 minutes
 after the deadline. I used Claude to write most of the code; I built, tested
 and deployed it myself.
 
