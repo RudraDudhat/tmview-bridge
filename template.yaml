@@ -1,0 +1,35 @@
+AWSTemplateFormatVersion: '2010-09-09'
+Transform: AWS::Serverless-2016-10-31
+Description: TMview Live Data Bridge (Java)
+Parameters:
+  ProxySecretName:
+    Type: String
+    Default: tmview-bridge/proxy-urls   # Secrets Manager secret holding PROXY_URLS
+Resources:
+  Api:
+    Type: AWS::Serverless::HttpApi
+    Properties:
+      DefaultRouteSettings:
+        ThrottlingBurstLimit: 2      # protects TMview from anyone hammering our URL
+        ThrottlingRateLimit: 1
+  Fn:
+    Type: AWS::Serverless::Function
+    Properties:
+      CodeUri: target/tmview-bridge.jar
+      Handler: bridge.Handler::handleRequest
+      Runtime: java17
+      Timeout: 60
+      MemorySize: 512
+      ReservedConcurrentExecutions: 2
+      Environment:
+        Variables:
+          PROXY_URLS: !Sub '{{resolve:secretsmanager:${ProxySecretName}}}'
+          PAGE_SIZE: '30'
+          POLITE_DELAY_MS: '1000'
+          MAX_ATTEMPTS: '3'
+      Events:
+        Search: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /search, Method: GET}}
+        Health: {Type: HttpApi, Properties: {ApiId: !Ref Api, Path: /health, Method: GET}}
+Outputs:
+  BaseUrl:
+    Value: !Sub 'https://${Api}.execute-api.${AWS::Region}.amazonaws.com'
